@@ -1,0 +1,12 @@
+{
+  "aliases": {
+    "Visible BNZ account nickname": "everyday"
+  },
+  "kinds": {
+    "everyday": "checking"
+  },
+  "exclude": ["kiwisaver"],
+  "payee_categories": {
+    "example payee name": "Groceries"
+  }
+}

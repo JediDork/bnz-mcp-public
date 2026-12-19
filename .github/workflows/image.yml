@@ -1,0 +1,43 @@
+name: Verify and publish release image
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build release image
+        run: docker build -t bnz-mcp:test .
+      - name: Test the actual image including headless Chromium
+        run: docker run --rm --read-only --tmpfs /tmp:rw,mode=1777 --shm-size=256m --cap-drop=ALL bnz-mcp:test python -m unittest -v
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test image to publish
+        run: |
+          docker build -t bnz-mcp:test .
+          docker run --rm --read-only --tmpfs /tmp:rw,mode=1777 --shm-size=256m --cap-drop=ALL bnz-mcp:test python -m unittest -v
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish tested image
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          for tag in "$GITHUB_REF_NAME" latest "sha-${GITHUB_SHA}"; do
+            docker tag bnz-mcp:test "${image}:${tag}"
+            docker push "${image}:${tag}"
+          done

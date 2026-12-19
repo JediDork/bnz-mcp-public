@@ -1,0 +1,28 @@
+services:
+  bnz-mcp:
+    image: ${BNZ_IMAGE:-ghcr.io/jedidork/bnz-mcp-public:latest}
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${BNZ_BIND_IP:-127.0.0.1}:${BNZ_PORT:-8022}:8000"
+    environment:
+      BNZ_ACCESS_NUMBER: "${BNZ_ACCESS_NUMBER:?set BNZ access number}"
+      BNZ_PASSWORD: "${BNZ_PASSWORD:?set BNZ password}"
+      MCP_TOKEN: "${MCP_TOKEN:?set private MCP token}"
+      TZ: Pacific/Auckland
+      MCP_ALLOWED_HOSTS: "${MCP_ALLOWED_HOSTS:?set the external hostname used by your MCP client}"
+      # Optional: comma-separated aliases or account names to leave out of refreshes.
+      BNZ_EXCLUDE_ACCOUNTS: "${BNZ_EXCLUDE_ACCOUNTS:-}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    shm_size: 256mb
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=384m,mode=1777
+    volumes:
+      - bnz-data:/data
+      # Optional overrides only (aliases, kinds, exclusions, payee categories).
+      # Accounts are discovered automatically; no configuration file is required.
+      # - ${BNZ_CONFIG_DIR}:/config:ro
+volumes:
+  bnz-data:
